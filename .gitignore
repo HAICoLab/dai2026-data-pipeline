@@ -227,3 +227,10 @@ _instructor/
 
 # 학생 실습 결과물 (정답은 part*/solution/out/에 있음)
 /part*/out/
+
+# Claude 앱이 보낸 파일 사본이 저장되는 폴더
+Claude outputs/
+
+# 정답 코드는 수업 후 공개 (공개할 때 아래 두 줄을 지우고 git add)
+/part1/solution/src/
+/part1/solution/skills/*/scripts/

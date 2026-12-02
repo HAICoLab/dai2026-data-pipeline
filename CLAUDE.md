@@ -16,31 +16,33 @@
 9. `CLAUDE.md`, `README.md`, `part*/README.md`, `part*/tests/`, `part*/solution/`은 수정하지 않는다. git commit과 push는 하지 않는다.
 10. `requirements.txt`에 없는 패키지가 필요하면 설치하기 전에 사용자에게 묻는다.
 
-## 파일 약속 (Part 1)
+## 파일 약속 (Part 1·2)
 
-스크립트는 `part1/src/`에 단계마다 하나씩 만든다. 입력·출력 경로는 인자로 받고 기본값은 아래와 같다.
+스크립트는 `part1/src/`에 만든다. 입력·출력 경로는 `--input`, `--out-dir` 인자로 받고 기본값은 아래와 같다.
 다른 메일함에도 그대로 쓸 수 있어야 하므로 직원 이름이나 경로를 코드 안에 고정하지 않는다.
 
 | 단계 | 스크립트 | 입력 | 출력 |
 |---|---|---|---|
-| S1 문서 준비 | `s1_parse.py` | `data/raw/ward-k.jsonl` | `part1/out/s1_parsed.jsonl` |
-| S2 줄 단위 정리 | `s2_clean.py` | `s1_parsed.jsonl` | `part1/out/s2_cleaned.jsonl` |
-| S3 문서 단위 필터 | `s3_quality.py` | `s2_cleaned.jsonl` | `part1/out/quality_signals.csv`, `part1/out/emails.jsonl` |
+| ① 진단 | `profile.py` | `data/raw/ward-k.jsonl` | 화면 출력 (표와 그래프는 `part1/out/report.html`) |
+| ② 정규식 | `patterns.py` | - | `PATTERNS` 딕셔너리: `quote_separator`, `forward_header`, `disclaimer`, `attachment` |
+| ② 정리 | `clean.py` | `data/raw/ward-k.jsonl` | `part1/out/s1_parsed.jsonl` (나누고 풀기만 한 것), `part1/out/s2_cleaned.jsonl` |
+| ③ 거르기 | `filter.py` | `s2_cleaned.jsonl` | `part1/out/quality_signals.csv`, `part1/out/emails.jsonl` |
+| ③ 중복 제거 | `dedup.py` | `emails.jsonl` | `part1/out/dedup.jsonl` |
+| ④ 전체 실행 | `run_all.py` | `--input`, `--out-dir` | 위 파일 전부. `clean_mailbox(input_path, out_dir)`는 단계별 메일 수와 결과 파일 경로를 dict로 반환한다 |
+| ⑤ Skill | `.claude/skills/mail-cleaning/` | - | `SKILL.md`, `scripts/` |
 
-필드 이름은 정확히 지킨다. 정답 비교와 다음 수업이 이 이름에 의존한다.
+필드 이름은 정확히 지킨다. 정답 비교와 다음 수업(Part 3 에이전트)이 이 이름에 의존한다.
 
 - 원본 `data/raw/*.jsonl`: `id`, `folder`, `raw` (메일 원문 전체)
-- `s1_parsed.jsonl`, `s2_cleaned.jsonl`, `emails.jsonl`: `id`, `folder`, `date`, `from`, `to`, `subject`, `body`
+- `s1_parsed.jsonl`, `s2_cleaned.jsonl`, `emails.jsonl`, `dedup.jsonl`: `id`, `folder`, `date`, `from`, `to`, `subject`, `body`
   - `id`는 원본의 값을 그대로 쓴다. `date`는 ISO 8601 문자열, 없으면 빈 문자열.
-  - S1은 메일을 버리지 않는다. 입력과 출력의 메일 수가 같아야 한다.
-  - S2는 `body`만 바꾼다. 메일 수는 그대로다.
+  - `s1_parsed`와 `s2_cleaned`는 메일을 버리지 않는다. 입력과 메일 수가 같아야 한다. `s2_cleaned`는 `body`만 바꾼다.
 - `quality_signals.csv`: 메일마다 한 줄. `id`, 신호 열들, `keep`(True/False), `reason`(버린 이유)
-- `emails.jsonl`: `keep`이 True인 메일만.
+- `emails.jsonl`: `keep`이 True인 메일만. `dedup.jsonl`: 그중 본문이 같은 메일은 하나만.
 
 ## 정답과 비교
 
 ```
-python part1/solution/compare.py s1
 python part1/solution/compare.py s2
 python part1/solution/compare.py s3
 ```

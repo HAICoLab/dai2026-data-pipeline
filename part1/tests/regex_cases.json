@@ -333,5 +333,34 @@
     "expect": [],
     "note": "내선번호와 7자리 번호는 정규식만으로 구분하기 어렵다",
     "known_limit": true
+  },
+  {
+    "rule": "attachment",
+    "input": "Monica\n\n <<Gas DA Load.xls>>\n",
+    "expect": [
+      "<<Gas DA Load.xls>>"
+    ],
+    "note": "첨부 표시 기본형 (palo_alto/20)"
+  },
+  {
+    "rule": "attachment",
+    "input": ">  <<FritoLayRFP-CA-2nd Round.doc>>  <<Frito-LayCA2ndRoundattachment1.xls>>",
+    "expect": [
+      "<<FritoLayRFP-CA-2nd Round.doc>>",
+      "<<Frito-LayCA2ndRoundattachment1.xls>>"
+    ],
+    "note": "한 줄에 첨부 표시가 여러 개 (inbox/307)"
+  },
+  {
+    "rule": "attachment",
+    "input": "Please see the <<attached>>\nfile and <<call me>>",
+    "expect": [],
+    "note": "확장자(.xls, .doc 같은)가 없으면 첨부 표시가 아니다"
+  },
+  {
+    "rule": "attachment",
+    "input": "price << 3.50 and >> 2.10",
+    "expect": [],
+    "note": "부등호처럼 쓴 << >> 는 첨부가 아니다"
   }
 ]

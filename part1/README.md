@@ -1,172 +1,20 @@
-# Part 1. 데이터 전처리: 사람이 쓴 글만 남기기
+# Part 1·2 실습 (12/2): 메일함 정리 → 코드 → Skill
 
-> 3일 전체 흐름은 [저장소 첫 페이지](../README.md#3일-동안-무엇을-하나)를 먼저 읽어 주세요. 오늘은 그 첫 단계입니다.
+오늘 전임자 Kim의 메일함 2,611통을 **챗봇이 읽을 수 있는 메일**로 만든다. 같은 일을 세 번, 점점 단단하게 한다.
 
-## 오늘 할 일, 한 문장으로
-
-**전임자의 메일 2,611통에서 사람이 쓴 글만 남긴 깨끗한 파일을 만듭니다.**
-
-말로는 감이 잘 오지 않으니 메일 한 통으로 먼저 보겠습니다.
-
-## 메일 한 통으로 보기
-
-2001년 11월, 고객사 Citizens Utilities의 Sean Breen이 Kim에게 보낸 답장입니다.
-Griffith 발전소로 가는 가스 공급이 끊긴 일에 대해 Kim이 대책을 보내자, Sean이 답한 메일입니다.
-
-### 처리 전: 원본
-
-원본 파일 `data/raw/ward-k.jsonl`은 한 줄이 메일 한 통입니다. 이 메일은 이렇게 저장되어 있습니다.
-
-```
-{"id": "inbox/340", "folder": "inbox", "raw": "Message-ID: <26205361.1075861818646.JavaMail.evans@thyme>\r\nDate: Mon, 26 Nov 2001 ...
-```
-
-`raw` 안에 메일 원문이 통째로 들어 있습니다. 펼쳐 보면 아래와 같습니다.
-**초록색(+) 줄은 남고, 빨간색(-) 줄은 지워집니다.** 너무 긴 줄은 `…`로 줄였습니다.
-
-```diff
-@@ 메일 머리말 → 날짜·보낸 사람·받는 사람·제목 4가지만 꺼내고 나머지는 버린다 (S1) @@
--Message-ID: <26205361.1075861818646.JavaMail.evans@thyme>
-+Date: Mon, 26 Nov 2001 15:46:26 -0800 (PST)
-+From: sbreen@czn.com
-+To: houston <.ward@enron.com>, sean.breen@enron.com, e-mail <.john@enron.com>
-+Subject: RE: Griffith flows
--Cc: barry.tycholiz@enron.com, mike.grigsby@enron.com, l..gay@enron.com, 
--    patti.sullivan@enron.com, shannon.groenewold@enron.com, 
--    m..tholt@enron.com, h..foster@enron.com
--Mime-Version: 1.0
--Content-Type: text/plain; charset=us-ascii
--Content-Transfer-Encoding: 7bit
--Bcc: barry.tycholiz@enron.com, mike.grigsby@enron.com, l..gay@enron.com, 
--    patti.sullivan@enron.com, shannon.groenewold@enron.com, 
--    m..tholt@enron.com, h..foster@enron.com
--X-From: "Breen, Sean" <SBreen@czn.com>@ENRON
--X-To: Ward, Kim S (Houston) </O=ENRON/OU=NA/CN=RECIPIENTS/CN=KWARD>, Breen, Sean <SBreen@czn.com …
--X-cc: Tycholiz, Barry </O=ENRON/OU=NA/CN=RECIPIENTS/CN=BTYCHOL>, Grigsby, Mike </O=ENRON/OU=NA/C …
--X-bcc: 
--X-Folder: \KWARD (Non-Privileged)\Ward, Kim S (Houston)\Inbox
--X-Origin: Ward-K
--X-FileName: KWARD (Non-Privileged).pst
-@@ 본문: Sean이 직접 쓴 글 → 남긴다 @@
-+Kim,
-+Thank you for your attention to this matter.  Citizens is encouraged to see
-+that steps are being taken and will continue to monitor the situation. Kindly
-+inform me personally at the earliest possible time should cuts of any nature
-+occur in the future on this contract. Thanks.
-@@ 답장에 딸려 온 이전 메일 (Kim이 11/21에 보낸 메일) → 지운다 (S2) @@
-------Original Message-----
--From: Ward, Kim S (Houston) [mailto:Kim.Ward@enron.com ]
--Sent: Wednesday, November 21, 2001 12:22 PM
--To: Sean Breen (E-mail); John Cogan (E-mail)
--Cc: Tycholiz, Barry; Grigsby, Mike; Gay, Randall L.; Sullivan, Patti;
--Groenewold, Shannon; Tholt, Jane M.; Foster, Chris H.
--Subject: Griffith flows
--Sean,
--Attached is our response to your request for a description of the steps
--Enron is taking to improve flows to the Griffith power plant.  Please
--let me know if you have any questions.
--Thanks,
--Kim
-- <<cuts response.doc>>
-@@ 면책 문구: Enron 메일마다 자동으로 붙는 법적 고지 → 지운다 (S2) @@
--**********************************************************************
--This e-mail is the property of Enron Corp. and/or its relevant affiliate and may contain confide …
--**********************************************************************
-```
-
-### 처리 후: 결과
-
-오늘의 결과 파일 `part1/out/emails.jsonl`에서 이 메일은 이렇게 바뀝니다.
-
-```json
-{
-  "id": "inbox/340",
-  "folder": "inbox",
-  "date": "2001-11-26T15:46:26-08:00",
-  "from": "sbreen@czn.com",
-  "to": "houston <.ward@enron.com>, sean.breen@enron.com, e-mail <.john@enron.com>",
-  "subject": "RE: Griffith flows",
-  "body": "Kim,\nThank you for your attention to this matter.  Citizens is encouraged to see that steps are being taken and will continue to monitor the situation. Kindly inform me personally at the earliest possible time should cuts of any nature occur in the future on this contract. Thanks."
-}
-```
-
-42줄, 365단어였던 메일이 날짜·보낸 사람·받는 사람·제목, 그리고 48단어짜리 본문으로 바뀌었습니다.
-
-### 무엇이 왜 사라졌나
-
-| 사라진 부분 | 왜 지우나 | 단계 |
+| 구분 | 방법 | 남는 것 |
 |---|---|---|
-| 메일 머리말 대부분 (Message-ID, Cc, X-Folder …) | 메일 시스템이 붙인 관리용 정보입니다. 필요한 4가지만 칸을 나눠 꺼내 둡니다 | S1 |
-| 이전 메일 (`-----Original Message-----` 아래) | Kim이 11/21에 보낸 원래 메일은 메일함에 따로 있습니다(`sent_items/771`). 남겨 두면 같은 글이 두 번 들어갑니다 | S2 |
-| 첨부 파일 표시 `<<cuts response.doc>>` | 첨부 파일은 데이터에 없습니다. 이름만 남은 흔적입니다 | S2 |
-| 면책 문구 | 이 메일함에서만 100통 넘게 똑같이 붙어 있는 법적 고지입니다. 내용과 상관없습니다 | S2 |
+| 1막 단계 ①~③ | Claude에게 **말로 시킨다** | 결과 파일 (한 번 쓰고 끝) |
+| 2막 단계 ④ | 그 작업을 **코드로 굳힌다** | 코드로 부를 수 있는 도구 `clean_mailbox()` |
+| 3막 단계 ⑤ | 도구를 **Skill로 등록한다** | 새 메일함을 주면 Claude가 알아서 꺼내 쓰는 도구 |
+| 단계 ⑥ | 쓸모 있는 메일 **골라내기** | 메일별 점수 |
 
-### 통째로 버리는 메일도 있다
+**왜 이렇게 하나?** 12/4(Part 3)에는 **에이전트**를 만든다. 에이전트는 질문을 받으면 스스로 도구를 골라 부른다(tool-calling).
+오늘 만드는 `clean_mailbox()`와 Skill이 바로 그 에이전트가 쓸 도구다.
 
-글을 다듬는 것과 별개로, 남겨 둘 가치가 없는 메일은 통째로 버립니다(S3).
+코드는 Claude Code가 쓴다. 여러분의 일은 **진단**(문제를 숫자로 찾기), **지시**(구체적으로 시키기), **검증**(메일을 열어 확인하기)이다.
 
-| 메일 | 본문 | 버리는 이유 |
-|---|---|---|
-| `deleted_items/311` | ARE YOU TIRED OF SLOW INTERNET CONNECTIONS? … CLICK HERE NOW! | 광고 |
-| `sent_items/516` | hello | 내용이 없다 |
-
-### 메일함 전체로 보면
-
-| | 처리 전 | 처리 후 |
-|---|---|---|
-| 메일 수 | 2,611통 | 2,265통 |
-| 본문 줄 수 (빈 줄 제외) | 65,995줄 | 27,815줄 |
-
-본문의 절반 넘게가 사람이 쓴 글이 아니었습니다.
-위 숫자는 교수자 정답 기준입니다. 여러분의 결과는 조금 다를 수 있고, **어디가 왜 다른지가 오늘의 토론거리**입니다.
-
-## 이 일을 세 단계로 나눈다
-
-위 예시에서 본 일을 세 단계로 나누어 합니다. 각 단계는 LLM 학습 데이터를 만들 때 웹 문서에 하는 일과 짝이 맞습니다.
-
-| 단계 | 메일함에서 하는 일 | 위 예시에서는 | 웹 문서에서는 |
-|---|---|---|---|
-| S1 문서 준비 | 머리말과 본문 나누기, 깨진 인코딩 복원, HTML 메일 정리 | 머리말에서 4가지만 꺼냄 | HTML에서 글만 꺼내기 |
-| S2 줄 단위 정리 | 이전 메일 인용, 전달 머리말, 면책 문구 지우기 | 이전 메일과 면책 문구 삭제 | 메뉴·버튼 같은 줄 지우기 (C4) |
-| S3 문서 단위 필터 | 내용 없는 메일, 숫자표, 광고 버리기 | (이 메일은 남김) | 품질 낮은 문서 버리기 (Gopher) |
-
-그 전에 **S0 진단**이 있습니다. 처음 보는 데이터에서 무엇을 지워야 하는지는 미리 알 수 없습니다. 2,611통을 숫자로 훑어보고 찾아냅니다.
-
-## 오늘 배우는 것
-
-1. 처음 보는 데이터에 어떤 전처리가 필요한지 **진단**하는 방법
-2. 웹 문서를 정제하는 표준 절차를 메일에 적용하는 방법
-3. 남이 만든 규칙을 그대로 쓰면 안 되는 이유를 **숫자로 확인**하는 방법
-4. 오늘의 결정을 **Skill**로 저장해 다음 수업에서 다시 쓰는 방법
-
-## 진행 방식
-
-단계마다 **시연 → 따라 하기 → 정답과 비교**를 반복합니다. 평가는 없습니다.
-
-1. 교수자가 문제를 보여 주고 **무엇을 할지(결정)** 말합니다.
-2. 여러분이 **빈칸 틀을 내 말로 채워** Claude Code에 시킵니다.
-3. Claude가 만든 코드를 **설명해 달라고 해서 읽고**, 결과를 숫자와 메일로 확인합니다.
-4. `compare.py`로 내 결과와 정답을 비교합니다.
-
-3분 넘게 막히면 각 단계의 "막히면 펼쳐 보기"에 있는 완성된 요청 문구를 써도 됩니다.
-
-### 좋은 지시의 6가지 습관
-
-| 습관 | 이렇게 쓴다 |
-|---|---|
-| 1. 목적을 먼저 말한다 | "목적은 ~야" |
-| 2. 데이터를 가리킨다 | "`part1/out/s1_parsed.jsonl`의 실제 메일에서 찾아서 id와 함께" |
-| 3. 바로 하지 말고 먼저 보여 달라고 한다 | "데이터에는 아직 적용하지 마", "먼저 ~를 보여줘" |
-| 4. 숫자로 보고하게 한다 | "몇 통, 몇 줄이 바뀌었는지 숫자로" |
-| 5. 표본으로 확인한다 | "바뀐 메일 3통을 전후로 보여줘" |
-| 6. 설명을 요구한다 | "이 정규식을 조각마다 설명해줘", "이 pandas 코드를 한 줄씩 설명해줘" |
-
-"알아서 다 해줘"라고 하면 Claude가 결정을 대신 내립니다. 그 결정이 맞는지 여러분은 알 수 없습니다.
-
-정답과 숫자가 다르다고 틀린 것이 아닙니다. Claude Code는 사람마다 다른 코드를 씁니다.
-**어디가 왜 다른지 메일을 열어 보고 설명할 수 있으면** 오늘의 목표는 달성입니다.
-
-## 시작하기
+## 시작
 
 ```
 git pull
@@ -174,311 +22,269 @@ python check_env.py
 claude
 ```
 
-| 시간 | 내용 |
-|---|---|
-| 0–5분 | 상황 설명 |
-| 5–12분 | S0 진단 (교수자 시연) |
-| 12–18분 | S1 문서 준비 (가볍게) |
-| 18–33분 | S2 줄 단위 정리 (정규식) |
-| 33–46분 | S3 문서 단위 필터 (pandas) |
-| 46–55분 | Skill 저장 |
-| 55–60분 | 정리 |
+단계마다 순서는 같다. **요청문 붙여 넣기 → 숫자와 메일 확인 → 질문에 답하기.**
 
-뒤처졌다면 기다리지 말고 **따라잡기** 명령으로 정답 결과를 받아 다음 단계부터 합류하세요.
+**따라잡기란?** 내 결과가 안 나오거나 시간이 부족하면, 기다리지 말고 각 단계 끝에 적힌 **따라잡기 명령**을 Claude Code에 입력한다.
+교수자가 미리 만들어 둔 정답 결과 파일이 내 폴더(`part1/out`)로 복사되고, 그 파일로 다음 단계를 바로 이어서 할 수 있다.
+
+> Claude Code 안에서 `!`로 시작하면 터미널 명령이 바로 실행된다. 예: `! python part1/solution/compare.py s2`
 
 ---
 
-## S0. 진단 (교수자 시연)
+# 1막. 말로 시키기
 
-어떤 전처리가 필요한지는 데이터를 봐야 알 수 있습니다. 2,611통을 눈으로 읽는 대신 세 가지를 뽑아 봅니다.
+## 단계 ① 진단: 무엇이 더러운가? (7분)
 
-- **여러 메일에 반복되는 줄**: 사람이 매번 새로 쓴 글이라면 같은 줄이 수백 통에 나올 수 없습니다.
-- **특수 문자열의 빈도**: `-----Original Message-----`, `=20`, `<TABLE>` 같은 것이 몇 통에 있는지.
-- **길이가 극단적인 메일**: 가장 짧은 메일과 가장 긴 메일.
-
-교수자의 진단 결과는 `part1/solution/out/report.html`을 브라우저로 열면 볼 수 있습니다.
-
-<details>
-<summary>직접 해 보고 싶다면: 요청 문구</summary>
+**목표** 아무것도 고치지 않고, "사람이 쓴 글이 아닌 것"의 후보를 숫자로 찾는다.
 
 ```
-data/raw/ward-k.jsonl 은 전임자의 메일함이야. 아직 아무것도 고치지 말고 진단만 해줘.
-part1/src/s0_profile.py 를 만들어서 다음을 뽑아줘.
-1) 여러 메일에 반복되는 줄 상위 30개 (그 줄이 들어 있는 메일 수 기준)
-2) 답장 인용, 전달, 인코딩 잔재, HTML 같은 특수 문자열이 들어 있는 메일 수
-3) 본문 단어 수 분포, 가장 긴 메일과 가장 짧은 메일 5통씩
-결과를 part1/out/report.html 에 표와 그래프로 정리하고, 어떤 전처리가 필요해 보이는지 표로 제안해줘.
+data/raw/ward-k.jsonl 은 전임자의 메일함(2,611통)이야. 아무것도 고치지 말고 진단만 해줘.
+part1/src/profile.py 를 만들어서 실행해줘. 메일마다 본문(첫 빈 줄 다음부터)을 보고,
+1) 여러 메일에 반복해서 나오는 줄 상위 20개를 "그 줄이 들어 있는 메일 수"로 세서 보여줘. (한 메일 안에서 여러 번 나와도 1번)
+2) 본문이 완전히 똑같은 메일을 하나로 치면 몇 통이 남는지 알려줘.
+메일 원문은 한 번에 3통 넘게 출력하지 마.
 ```
-</details>
 
-### 진단에서 찾은 것
+**확인** 1등 줄은 무엇이고 몇 통에 나오나? 본문이 서로 다른 메일은 몇 통인가?
+**질문** 사람이 직접 쓴 문장이 수백 통에 똑같이 나올 수 있을까?
 
-| 발견 | 근거 | 처리 |
+## 진단 결과: 이 여섯 가지를 전처리한다
+
+지난 시간 진단 페이지에서 찾은 "사람이 쓴 글이 아닌 것"이다. 실제 메일에서 그대로 가져온 예시를 보고,
+**무엇을 왜 지우는지** 확인한 다음 단계 ②로 간다. (숫자는 2,611통 중 그 문자열이 들어 있는 메일 수)
+
+| | 무엇 | 메일 수 | 처리 |
+|---|---|---|---|
+| 1 | 답장에 딸려 온 이전 메일 (`-----Original Message-----`) | 837통 | 구분선부터 아래를 **지운다** |
+| 2 | 전달 머리말 (`Forwarded by`) | 267통 | 머리말 줄만 지우고 **전달된 내용은 남긴다** |
+| 3 | 회사 법적 고지 (`property of Enron Corp`) | 103통 | 별표 줄부터 끝까지 **지운다** |
+| 4 | 인코딩 잔재 (`=20`, 줄 끝의 `=`) | 77통 / 133통 | 지우지 않고 **풀어서** 원래 글자로 되돌린다 |
+| 5 | HTML 태그 (`<P>`, `<DIV>`, `&nbsp;`) | 28통 (태그 2,754개) | 태그를 **벗기고** 글자만 남긴다 |
+| 6 | 첨부 파일 표시 (`<<파일이름.xls>>`) | 193통 | 표시 줄을 **지운다** |
+
+### 1. 답장에 딸려 온 이전 메일: `inbox/340`
+```
+Kim,
+Thank you for your attention to this matter.  Citizens is encouraged to see    ← Sean이 쓴 글: 남긴다
+that steps are being taken and will continue to monitor the situation. ...
+-----Original Message-----                                                    ← 여기부터 지운다
+From: Ward, Kim S (Houston) [mailto:Kim.Ward@enron.com]
+Sent: Wednesday, November 21, 2001 12:22 PM
+Subject: Griffith flows
+Sean,
+Attached is our response to your request for a description of the steps ...
+```
+- **왜?** 아래 부분은 Kim이 11/21에 보낸 메일이고, 그 메일은 메일함에 따로 있다. 남겨 두면 챗봇이 같은 글을 여러 번 찾아온다.
+
+### 2. 전달 머리말: `akzo_nobel___filtrol/11`
+```
+Kim
+Can you handle this and start working with these guys?                       ← Chris가 쓴 글
+C
+---------------------- Forwarded by Chris H Foster/HOU/ECT on 01/01/2001      ← 머리말: 지운다
+09:45 AM ---------------------------
+From:  "Paxton, AM (Arnold)" <Arnold.M.Paxton@akzo-nobel.com>
+To: "'Chris.H.Foster@enron.com'" <Chris.H.Foster@enron.com>
+Subject: 2001 natural gas forecast
+Chris,
+I need a forecast from you for natural gas prices for 2001by month as you      ← 전달된 내용: 남긴다
+normaly do for me. Can you get this to me by friday 12/22/00?
+```
+- **왜 내용은 남기나?** 전달된 쪽에 진짜 정보(고객의 요청)가 있다. Arnold의 메일은 Chris에게 간 것이라, Kim의 메일함에는 이렇게 전달된 형태로만 들어 있다. 답장(1번)과 달리 지우면 정보가 사라진다.
+
+### 3. 회사 법적 고지: `inbox/340` 맨 끝
+```
+**********************************************************************         ← 여기부터 끝까지 지운다
+This e-mail is the property of Enron Corp. and/or its relevant affiliate and may
+contain confidential and privileged material for the sole use of the intended
+recipient (s). Any review, use, distribution or disclosure by others is strictly ...
+**********************************************************************
+```
+- **왜?** 회사가 모든 메일에 자동으로 붙인 문구다. 남겨 두면 "Enron 메일의 내용이 뭐야?"라는 질문에 챗봇이 이 문구를 답으로 내놓는다.
+
+### 4. 인코딩 잔재: `all_documents/295`
+```
+By now you have probably seen Rick Causey=01,s announcement of the iBuyit=
+=20
+initiative.  iBuyit is Enron=01,s new procurement and payment tool and is n=
+ow=20
+live for those who previously requested IT hardware from IT Central.
+```
+- `n=` + `ow` → 원래는 **now**. 줄 끝의 `=`는 "다음 줄과 이어진다", `=20`은 "공백"이라는 표시다. 메일을 보낼 때 쓰는 인코딩(quoted-printable)이 풀리지 않은 채 남았다.
+- **왜 지우지 않고 푸나?** 지우면 `n`과 `ow`가 따로 떨어진 이상한 단어가 남는다. 정해진 규칙대로 **풀면** 원래 문장이 돌아온다. 그래서 정규식으로 직접 지우지 말고 파이썬 표준 라이브러리로 푼다.
+
+### 5. HTML 태그: `deleted_items/269`, `inbox/165`
+```
+Forget the bulls and bears. So far today, the blahs are in charge.
+<P>
+The Big 3 indexes have been in the red most of the morning, but all by less than 1% ...
+<P>
+```
+```
+<html><DIV>&nbsp;</DIV></html>
+```
+- **왜?** 웹 페이지 형식으로 보낸 메일이라 화면 꾸밈용 표시가 글 사이에 섞여 있다. 태그를 벗기면 글만 남는다. `&nbsp;`는 공백이다.
+
+### 6. 첨부 파일 표시: `palo_alto/20`
+```
+Kim,
+Here is the data you requested.
+Monica
+ <<Gas DA Load.xls>>                                                           ← 지운다
+ - Gas DA Load.xls                                                             ← 지운다
+```
+- **왜?** 첨부 파일 자체는 데이터에 없고 이름만 남았다. 파일 이름만으로는 내용을 알 수 없다.
+
+> **머리말은?** 메일 맨 위의 `Message-ID:`, `X-Folder:` 같은 머리말 20여 줄은 지우는 게 아니라 날짜·보낸 사람·받는 사람·제목만 꺼내서 따로 저장한다. 단계 ②에서 함께 한다.
+
+## 단계 ② 정리: 정규식으로 지우고, 도구로 풀기 (17분)
+
+**목표** `part1/out/s2_cleaned.jsonl`: 메일마다 날짜·보낸 사람·받는 사람·제목·본문으로 나누고, 본문에는 사람이 쓴 글만 남긴다.
+
+진단 결과의 여섯 가지는 두 가지 방법으로 처리한다.
+
+| 진단 결과 | 방법 | 이유 |
 |---|---|---|
-| 줄바꿈이 두 가지로 섞여 있음 (`\r\n`과 `\n`) | 2,611통 전부 | S1 |
-| 인코딩 잔재 `=20`, `=09`, 줄 끝의 `=` | 약 100통 | S1 |
-| HTML 메일 | 26통, 태그 약 3,000개 | S1 |
-| 답장에 딸려 온 이전 메일 | `-----Original Message-----` 837통 | S2 |
-| 전달 머리말 | `Forwarded by` 267통 | S2 |
-| 구분선 없이 딸려 온 이전 메일 (Lotus 방식) | 본문 안의 `To:` 줄 | S2 |
-| 면책 문구 | 103통 | S2 |
-| Lotus 주소 `Kim Ward/HOU/ECT@ECT` | 203통 | S2 |
-| 내용이 거의 없는 메일 | 10단어 미만 151통 | S3 |
-| 광고·뉴스 알림 | CNN, 여행사, 전사 공지 | S3 |
-| 같은 메일이 여러 폴더에 | 2,611통 중 본문이 다른 것은 2,003통 | Part 2 |
+| 1 답장 구분선 · 2 전달 머리말 · 3 법적 고지 · 6 첨부 표시 | **정규식**으로 찾아서 지운다 | 모양이 정해진 글자 패턴이다. 우리가 직접 규칙을 만든다 |
+| 4 인코딩 잔재 · 5 HTML 태그 | **표준 도구**(파이썬 `email`, `html`)로 푼다 | 이미 정해진 규격이 있다. 정규식으로 `=20`을 지우면 38통 209군데를 망가뜨린다 |
 
-### 하지 않는 것
+### ②-1 정규식 만들고 테스트하기 (8분)
 
-텍스트 전처리라고 하면 흔히 나오는 **소문자로 바꾸기, 불용어 제거, 어간 추출**은 하지 않습니다.
-단어 수를 세는 옛 방식(BoW, TF-IDF)에는 도움이 되지만, 사람과 LLM이 읽을 글에서는 정보만 잃습니다.
-Claude Code가 제안하더라도 "왜 필요한가"를 되물어 보세요.
+```
+진단 결과 1·2·3·6번(답장 구분선, 전달 머리말, 법적 고지, 첨부 표시)을 잡는 정규식을 part1/src/patterns.py 에 만들어줘.
+- PATTERNS 딕셔너리에 quote_separator, forward_header, disclaimer, attachment 네 개를 넣고,
+  패턴마다 무엇을 잡는지 한 줄 주석을 달아줘.
+- python part1/tests/test_regex.py 를 실행해서 실패가 0이 될 때까지 고쳐줘. 테스트 파일은 고치지 마.
+- 마지막에 네 패턴을 하나씩 보여주고, 각 부분이 무슨 뜻인지 설명해줘.
+```
+
+**확인** 내가 직접 테스트를 돌린다.
+```
+! python part1/tests/test_regex.py
+```
+- `실패 0`이면 통과. `건너뜀`(email, phone 등 오늘 안 만드는 규칙)은 괜찮다.
+- 테스트 사례는 `part1/tests/regex_cases.json`에 있다. 실제 메일에서 가져온 문자열과 **잡으면 안 되는 문자열**이 함께 들어 있다.
+
+**질문** 테스트에 `"This was forwarded by Kim yesterday."`는 잡으면 안 된다고 되어 있다. 이 테스트가 없었다면 무슨 일이 생겼을까?
+
+### ②-2 메일함에 적용하기 (9분)
+
+```
+data/raw/ward-k.jsonl 을 정리하는 part1/src/clean.py 를 만들어서 실행해줘. 결과는 part1/out/s2_cleaned.jsonl. 원본은 고치지 마.
+- 필드: id, folder, date, from, to, subject, body
+- 머리말은 파이썬 email 모듈로 읽고, quoted-printable 과 HTML 은 표준 라이브러리로 풀어줘. (진단 결과 4·5번)
+  이렇게 나누고 풀기만 한 중간 결과(body 정리 전)도 part1/out/s1_parsed.jsonl 로 저장해줘.
+- body 정리는 part1/src/patterns.py 의 PATTERNS 를 불러와서 해줘. (진단 결과 1·2·3·6번)
+  quote_separator 가 나오면 그 줄부터 아래를 모두 지우고,
+  forward_header 는 그 줄과 바로 아래 From/To/cc/Subject 줄만 지우고 전달된 내용은 남기고,
+  disclaimer 와 attachment 는 잡힌 부분만 지워줘.
+- 규칙별로 몇 통에서 몇 군데를 지웠는지, 전체 줄 수가 얼마나 줄었는지 알려줘.
+```
+
+**확인**
+- 메일 수가 2,611통 그대로인가?
+- `inbox/340`: 본문에 Sean이 쓴 5줄만 남았나? → `part1/out/s2_cleaned.jsonl 에서 id 가 inbox/340 인 메일만 보여줘`
+- `akzo_nobel___filtrol/11`: 전달 머리말은 사라지고 Arnold의 요청은 남았나?
+- 정답과 비교: `! python part1/solution/compare.py s2`
+
+**질문** 규칙별로 지운 수 가운데 가장 많은 것은? 지우면 안 되는데 지워진 줄이 있다면 어떤 경우일까?
+**따라잡기** (정답 결과 받고 단계 ③으로) `! python part1/solution/catch_up.py s2`
 
 ---
 
-## S1. 문서 준비
+## 단계 ③ 거르기 + 중복 제거 (10분)
 
-메일 원문을 날짜·보낸 사람·받는 사람·제목·본문으로 나눕니다. 기술적인 단계라 **아래 요청 문구를 그대로 써도 됩니다.**
-
-**요청 문구**
+**목표** `part1/out/emails.jsonl` (쓸모없는 메일을 버림) → `part1/out/dedup.jsonl` (똑같은 메일은 하나만)
 
 ```
-S1 문서 준비를 해줘. CLAUDE.md의 파일 약속대로 part1/src/s1_parse.py 를 만들고 실행해.
-- 메일 원문(raw)에서 날짜, 보낸 사람, 받는 사람, 제목, 본문을 꺼낸다.
-- 줄바꿈을 \n 으로 통일한다.
-- quoted-printable 잔재(=20, =09, 줄 끝의 =)를 되돌린다. 정규식으로 지우는 방법과, 메일 머리말을 보고 표준 디코더를 쓰는 방법 중 어느 쪽이 안전한지 숫자로 비교해서 정해줘.
-- HTML 메일은 태그를 지우고 글만 남긴다. 태그 정규식은 part1/src/patterns.py 의 PATTERNS["html_tag"] 로 만들고, python part1/tests/test_regex.py 를 먼저 통과시킨 뒤 적용해.
-끝나면 audit_log.md 에 기록하고 report.html 에 S1 구역을 넣어줘.
+part1/src/filter.py 를 만들어서 part1/out/s2_cleaned.jsonl 에서 다음 메일을 버리고 part1/out/emails.jsonl 로 저장해줘.
+- 본문이 5단어 미만인 메일
+- 숫자가 대부분이고 글자가 거의 없는 메일
+- 뉴스레터처럼 자동으로 대량 발송된 메일 (보낸 사람 주소로 판단하고, 고른 주소를 보여줘)
+메일마다 판정한 결과는 part1/out/quality_signals.csv 로 저장해줘. 열: id, 판단에 쓴 숫자들, keep(True/False), reason(버린 이유)
+버린 이유별로 몇 통인지 알려줘.
+그다음 part1/src/dedup.py 를 만들어서 emails.jsonl 에서 본문이 똑같은 메일(공백·대소문자 무시)은 하나만 남겨
+part1/out/dedup.jsonl 로 저장해줘. 남은 메일 수와, 같은 메일이 겹쳐 있던 폴더의 예 3개를 보여줘.
 ```
 
-**정답과 비교**
-
-```
-python part1/solution/compare.py s1
-```
-
-| 확인할 것 | 정답 |
-|---|---|
-| 메일 수 | 2,611 → 2,611 (한 통도 버리지 않음) |
-| quoted-printable을 되돌린 메일 | 99통 |
-| HTML 태그를 지운 메일 | 26통 |
-
-**생각해 볼 것**
-
-- `<.*?>`로 태그를 지우면 `<kim.ward@enron.com>`은 어떻게 될까요? `test_regex.py`가 잡아 줍니다.
-- `=20$|=\n|=09`로 잔재를 지우면 `=====` 구분선은 어떻게 될까요? 정답에서는 38통 209군데가 잘못 지워집니다.
-- 날짜가 1979년이나 1980년인 메일이 있습니다. 어떻게 생긴 걸까요?
-
-**따라잡기**: `python part1/solution/catch_up.py s1`
+**확인** 거르고 나서 몇 통? 중복을 지우고 나서 몇 통? → `! python part1/solution/compare.py s3`
+**질문** 같은 메일이 `sent_items`와 `_sent_mail`에 둘 다 있다. 어느 쪽을 남겨야 할까?
+**따라잡기** (정답 결과 받기) `! python part1/solution/catch_up.py s3` 를 입력한 뒤, 요청문의 "그다음" 부분(중복 제거)만 시킨다.
 
 ---
 
-## S2. 줄 단위 정리
+# 2막. 코드로 굳히기
 
-웹 문서 정제(C4)에서는 "마침표로 끝나지 않는 줄"을 지웁니다. 메뉴나 버튼 글자를 걸러 내는 규칙입니다.
-메일에서는 무엇이 "쓸모없는 줄"일까요? 그리고 C4의 규칙을 메일에 그대로 쓰면 어떻게 될까요?
+## 단계 ④ 도구로 만들기: 코드로 부를 수 있게 (13분)
 
-**교수자가 정한 것**: 답장할 때 딸려 온 이전 메일은 지운다. 전달받은 메일은 구분선과 머리말만 지우고 내용은 남긴다. 면책 문구는 지운다. Lotus 주소는 이름만 남긴다.
-
-**① 사례 보기: 빈칸을 채워 시키세요**
+**목표** 프롬프트 없이 **코드로 부를 수 있는 도구** `clean_mailbox(input_path, out_dir)`. 12/4에는 에이전트가 이 도구를 부른다.
 
 ```
-S2를 하려고 해. 목적은 ______________________________.
-지울 것: ______________________ / 남길 것: ______________________
-part1/out/s1_parsed.jsonl 의 실제 메일에서 해당하는 부분을 찾아 메일 id와 함께 3통만 보여줘.
-그다음 정규식을 part1/src/patterns.py 에 만들고 python part1/tests/test_regex.py 결과를 보여줘.
-데이터에는 아직 적용하지 마.
+지금까지 part1/src 에 만든 스크립트를 다시 쓸 수 있는 도구로 정리해줘.
+- profile.py, clean.py, filter.py, dedup.py 가 각각 --input 과 --out-dir 를 받게 고쳐줘. 경로를 코드 안에 박아 두지 마.
+- part1/src/run_all.py 안에 clean_mailbox(input_path, out_dir) 함수를 만들어서 네 단계를 차례로 돌리고,
+  단계별 메일 수와 최종 결과 파일 경로를 dict 로 반환하게 해줘.
+- 터미널에서 python part1/src/run_all.py --input ... --out-dir ... 로 실행하면 그 dict 를 JSON 으로 출력하게 해줘.
+- 실행 방법을 part1/src/README.md 에 적어줘.
+코드만 고치고 실행은 하지 마. 실행은 내가 할게.
 ```
 
-3번째 줄을 빼면 Claude가 우리 데이터를 보지 않고 Gmail 같은 다른 메일 형식으로 예시를 지어냅니다.
-
-**② 예측해 보기**: `<.*?>`라는 정규식은 아래 문자열에서 무엇을 잡을까요? 먼저 손으로 적고, Claude에게 확인시켜 보세요.
-
-| 문자열 | 내 예측 |
-|---|---|
-| `<b>hi</b>` | |
-| `<kim.ward@enron.com>` | |
-| `a < b and c > d` | |
-| `<<budget.xls>>` | |
-
-**③ 읽기**: Claude가 만든 정규식을 설명해 달라고 하세요.
-
+**직접 실행** (Claude가 아니라 내가 친다)
 ```
-patterns.py 의 quote_separator 정규식을 조각마다 한국어로 설명해줘.
+! python part1/src/run_all.py --input data/raw/ward-k.jsonl --out-dir part1/out/rerun
 ```
 
-| 기호 | 뜻 | 예 |
-|---|---|---|
-| `^`, `$` | 줄의 시작, 줄의 끝 | `^>` = `>`로 시작하는 줄 |
-| `-{3,}` | 앞 글자가 3번 이상 | `-----` |
-| `.*?` | 아무 글자나, 가능한 짧게 | `<.*?>` |
-| `[ \t>]*` | 괄호 안 글자 중 아무거나 0번 이상 | 앞의 공백이나 `>` |
-| `(?:A\|B)` | A 또는 B | `(?:html\|body)` |
+- 에러가 나면 에러 메시지를 그대로 Claude에게 붙여 넣고 "고쳐줘". 이것도 바이브 코딩이다.
 
-**④ 적용하기**
+**확인**
+- 단계별 메일 수가 단계 ②·③에서 나온 숫자와 같은가?
+- 마지막에 단계별 메일 수와 결과 파일 경로가 JSON으로 출력되었나?
 
-```
-이제 part1/src/s2_clean.py 를 만들어서 적용해줘. 규칙별로 지운 줄 수를 숫자로 보여주고, 전후가 가장 많이 달라진 메일 3통을 보여줘.
-그리고 적용은 하지 말고 재기만 해줘: C4의 '마침표·물음표·느낌표·따옴표로 끝나지 않는 줄 삭제' 규칙을 썼다면 몇 % 줄이 지워지고 메일 몇 통이 통째로 비는지.
-```
-
-Claude가 "이것도 지울까요?"라고 물으면, 그 판단은 여러분 몫입니다.
-
-<details>
-<summary>막히면 펼쳐 보기: 완성된 요청 문구</summary>
-
-```
-S2 줄 단위 정리를 해줘. part1/src/s2_clean.py 를 만들어.
-part1/out/s1_parsed.jsonl 의 실제 메일에서 지울 부분과 남길 부분의 예를 먼저 3통 보여줘.
-그다음 part1/src/patterns.py 에 quote_separator, forward_header, disclaimer, lotus_address 패턴을 넣고
-python part1/tests/test_regex.py 에서 실패가 0건이 되게 한 다음에 데이터에 적용해.
-- 답장에 딸려 온 이전 메일(-----Original Message----- 이후)은 지운다.
-- 전달 메일(---- Forwarded by ... ----)은 구분선과 그 아래 머리말(To, cc, Subject 줄)만 지우고, 전달된 내용은 남긴다.
-- 구분선 앞에 직접 쓴 글이 3단어 미만이면 전달로 보고, 바로 아래 메일 한 통은 남긴다.
-- 면책 문구 블록과 > 로 시작하는 인용 줄을 지운다.
-- Lotus 주소는 이름만 남긴다. (Kim Ward/HOU/ECT@ECT → Kim Ward)
-그리고 적용하지는 말고 재기만 해줘: C4의 '마침표·물음표·느낌표·따옴표로 끝나지 않는 줄 삭제' 규칙을 썼다면 남은 줄의 몇 %가 지워지고 메일 몇 통이 통째로 비는지.
-규칙별로 지운 줄 수를 audit_log.md 와 report.html 에 넣어줘.
-```
-</details>
-
-**정답과 비교**
-
-```
-python part1/solution/compare.py s2
-python part1/solution/compare.py s2 --show all_documents/111
-```
-
-| 확인할 것 | 정답 |
-|---|---|
-| 줄 수 (빈 줄 제외) | 65,995 → 27,815 (58% 제거) |
-| 전달만 한 메일로 판단한 것 | 145통 |
-| 정리 후 본문이 빈 메일 | 28통 |
-| C4 종결부호 규칙을 썼다면 | 남은 줄의 74%가 지워지고, 메일 13%가 통째로 빔 |
-
-**생각해 볼 것**
-
-- 답장 인용은 지우고 전달 내용은 남겼습니다. 왜 다르게 다룰까요?
-- `_sent_mail/11`에는 `-----Original Message-----`가 없는데도 이전 메일이 딸려 있습니다. 내 결과는 이것을 지웠나요?
-- 종결부호 규칙은 메일의 어떤 줄을 지울까요? ("Thanks,", "Kim", 짧은 답장 …)
-
-**따라잡기**: `python part1/solution/catch_up.py s2`
+**질문** 말로 시킨 결과와 코드로 실행한 결과는 무엇이 다른가? 이 함수를 사람 대신 **에이전트**가 부른다면, 에이전트는 무엇을 알아야 할까? (힌트: 함수 이름, 넣을 값, 돌려받는 값)
+**따라잡기** (앞 단계를 따라잡기로 넘어와 `part1/src`에 내 코드가 없을 때) 위 요청문 앞에 `part1/src 에 아직 코드가 없어. CLAUDE.md 의 파일 약속과 이 README 의 단계 ②·③ 요청문대로 새로 만들어서` 를 붙여 시킨다.
 
 ---
 
-## S3. 문서 단위 필터
+# 3막. Skill로 등록하기
 
-이번에는 줄이 아니라 메일을 통째로 남길지 버릴지 정합니다.
-웹 문서 정제(Gopher)의 기준은 "50단어 이상, 평균 단어 길이 3~10, 알파벳이 들어간 단어 80% 이상, 흔한 영어 단어 2개 이상"입니다.
+## 단계 ⑤ Skill 만들고, 새 메일함에 써 보기 (14분)
 
-**교수자가 정한 것**: Gopher 웹 기준은 재기만 한다. 메일용 기준으로 버린다. 5단어 미만, 평균 단어 길이 10 초과, 알파벳 단어 60% 미만 또는 숫자 30% 초과, 광고·알림 주소.
-
-**① 분포부터 보기**
+**목표** `.claude/skills/mail-cleaning/`: 메일함을 주면 Claude가 알아서 꺼내 쓰는 도구.
 
 ```
-S3를 하려고 해. part1/out/s2_cleaned.jsonl 에서 메일마다 단어 수를 세서 pandas 표로 만들고, 단어 수 분포를 보여줘. 아직 아무것도 버리지 마.
-```
-```
-0~5단어 메일 5통과 1000단어 넘는 메일 3통을 보여줘.
-```
-
-**② 재고, 정하기: 빈칸을 채워 시키세요**
-
-```
-part1/src/s3_quality.py 를 pandas로 만들어서 품질 신호를 part1/out/quality_signals.csv 로 저장해줘: n_words, mean_word_len, alpha_word_ratio, digit_ratio, n_stopwords.
-먼저 Gopher 웹 기준(50단어 이상, 평균 단어 길이 3~10, 알파벳 단어 80% 이상, 불용어 2개 이상)으로는 몇 통이 탈락하는지 재기만 해줘.
-그다음 메일용 기준으로 keep 과 reason 을 정하고 남긴 메일을 part1/out/emails.jsonl 로 저장해줘. 기준: ______________________________
+part1/src 의 파이프라인을 Skill 로 등록해줘.
+- 위치: .claude/skills/mail-cleaning/
+- SKILL.md 에 쓸 것: 언제 쓰는지(description), 실행 순서, 단계마다 확인할 숫자, 알려진 한계
+- scripts/ 에 part1/src 의 파이썬 파일을 복사하고, SKILL.md 에서는 ${CLAUDE_SKILL_DIR}/scripts/run_all.py 로 부르게 해줘.
 ```
 
-**③ 읽기**: Claude가 만든 pandas 코드를 설명해 달라고 하세요.
-
+**새 대화에서 시험하기.** `/exit`로 나간 뒤 `claude`를 다시 실행한다. 새 대화는 지금까지 한 일을 전혀 모른다. Skill 이름은 말하지 말고 이렇게만 시킨다.
 ```
-keep 을 정하는 pandas 코드만 보여주고 한 줄씩 설명해줘.
-```
-
-| 코드 | 뜻 |
-|---|---|
-| `df["n_words"].describe()` | 분포 요약 |
-| `(df["n_words"] < 5).sum()` | 조건에 맞는 개수 |
-| `df[df["n_words"] < 5]` | 조건에 맞는 행만 |
-| `df["reason"].value_counts()` | 종류별 개수 |
-| `df.groupby("reason")["n_words"].median()` | 그룹별 요약 |
-
-**④ 기준 바꿔 보기**
-
-```
-too_short 기준을 5단어에서 10단어로 바꾸면 몇 통이 더 빠져? 그 메일 5통을 보여줘.
+data/raw/tycholiz-b.jsonl 은 Kim 의 동료 Barry 의 메일함이야. 정리해서 part1/out/barry 에 저장해줘.
+그리고 원본과 정리 후 파일에서 'Griffith'가 들어 있는 메일 수와 등장 횟수를 비교해줘.
 ```
 
-<details>
-<summary>막히면 펼쳐 보기: 완성된 요청 문구</summary>
+**확인**
+- Claude가 `mail-cleaning` Skill을 쓴다고 말했나?
+- Barry의 메일함 1,219통은 몇 통이 되었나?
+- Griffith는 원본에서 몇 통이었고, 정리 후 몇 통이 남았나?
 
-```
-S3 문서 단위 필터를 해줘. part1/src/s3_quality.py 를 pandas로 만들어.
-1) 메일마다 품질 신호를 계산해: n_words, mean_word_len, symbol_ratio(단어 수 대비 #과 말줄임표 수), alpha_word_ratio(알파벳이 들어간 단어의 비율), n_stopwords(the, be, to, of, and, that, have, with 중 몇 가지가 나오는지), digit_ratio(공백을 뺀 글자 중 숫자의 비율)
-2) 적용하지는 말고 재기만 해: Gopher의 웹 문서 기준(50~100,000단어, 평균 단어 길이 3~10, symbol_ratio 0.1 이하, alpha_word_ratio 0.8 이상, 불용어 2가지 이상)을 그대로 쓰면 규칙별로 몇 통이 탈락하는지.
-3) 메일용 기준으로 keep 을 정해. 위에서부터 확인해서 처음 걸린 이유를 reason 에 적어.
-   - too_short: 5단어 미만
-   - not_text: 평균 단어 길이 10 초과
-   - mostly_numbers: alpha_word_ratio 0.6 미만 또는 digit_ratio 0.3 초과
-   - bulk_sender: 보낸 주소에 announcement, no.address, noreply, no-reply, administrator, deals, news, lists., reply, offer, promo, alert, weather, travelocity, milespree, update, customer, member, unsubscribe, vacations 중 하나가 들어 있음
-quality_signals.csv 와 emails.jsonl 을 만들고, 단어 수 분포 그래프에 두 기준(50단어, 5단어)을 선으로 그려서 report.html 에 넣어줘.
-```
-</details>
-
-**정답과 비교**
-
-```
-python part1/solution/compare.py s3
-```
-
-| 확인할 것 | 정답 |
-|---|---|
-| Gopher 기준을 그대로 썼다면 | 1,405통(54%) 탈락. 그중 1,367통이 "50단어 미만" |
-| 메일용 기준으로 남긴 메일 | 2,265통 |
-| 버린 메일 | 346통 (too_short 167, bulk_sender 156, mostly_numbers 13, not_text 10) |
-
-**생각해 볼 것**
-
-- "Dan Hyvl - we sent them a draft two/three weeks ago." 는 11단어입니다. 버려도 될까요?
-- `sent_items/329`는 가격표라서 `mostly_numbers`로 버려졌습니다. 후임자가 "2002년 가격 제안이 얼마였지?"라고 묻는다면요?
-- 웹 문서용 기준은 **LLM을 학습시킬 글**을 고르려고 만든 것입니다. 우리는 **질문에 답할 자료**를 고르고 있습니다. 무엇이 달라져야 할까요?
-
-**따라잡기**: `python part1/solution/catch_up.py s3`
+**질문**
+- Skill을 안 쓰고 처음부터 다시 짰다면 왜일까? (힌트: SKILL.md 맨 위 `description`)
+- Barry의 메일함에서 Griffith가 거의 다 사라진 이유는? 메일을 열어 보라.
 
 ---
 
-## Skill 저장
+## 단계 ⑥ 골라내기: 쓸모 있는 메일에 점수 매기기 (7분)
 
-오늘 내린 결정은 다음 수업에서 다른 메일함에 그대로 다시 씁니다. 코드만 남기면 "왜 그렇게 했는지"가 사라집니다.
-Skill은 **절차 + 결정과 기준 + 검증 방법 + 알려진 한계**를 Claude Code가 다시 읽을 수 있게 적어 둔 문서입니다.
-
-S2와 S3에서 내린 결정을 내 말로 한 줄씩 적어 넣으세요. 예시를 베끼면 의미가 없습니다.
+**목표** `part1/out/scores_sample.csv`: 메일 5통에 "후임자에게 얼마나 쓸모 있나" 점수를 매기고 내 판단과 비교한다.
 
 ```
-오늘 만든 것을 Skill 2개로 저장해줘: regex-cleaning, quality-signals.
-part1/solution/skills/ 의 SKILL.md 예시와 같은 형식으로 .claude/skills/<이름>/SKILL.md 를 쓰고 내 part1/src 스크립트를 scripts/ 로 복사해. 다른 메일함에도 쓸 수 있게 입력 파일과 출력 폴더는 인자로 받아야 해.
-'결정과 기준' 칸에는 아래 내 결정을 넣어줘:
-- ______________________________
-- ______________________________
-'알려진 한계' 칸에는 정답과 달랐던 점을 넣어줘: ______________________________
+part1/out/dedup.jsonl 에서 메일 5통을 무작위로 골라줘(seed 42).
+API 를 호출하는 코드를 짜지 말고, 네가 직접 읽고 Kim 의 후임자가 업무를 이어받는 데 얼마나 쓸모 있는지 0~3점으로 매겨줘.
+0: 잡담·광고·내용 없음 / 1: 일정·확인·감사 같은 짧은 연락 / 2: 거래·가격·공급·정산 같은 업무 내용 / 3: 결정·약속·문제의 원인과 대책
+id, 점수, 이유 한 줄을 part1/out/scores_sample.csv 로 저장하고 표로 보여줘.
 ```
 
-저장한 뒤 `.claude/skills/regex-cleaning/SKILL.md`를 열어 두 칸을 직접 읽어 보세요.
-
-- **결정과 기준**: 내가 설명할 수 있는 내용인가요?
-- **알려진 한계**: 오늘 정답과 달랐던 지점이 적혀 있나요?
-
----
-
-## 정리
-
-- 전처리는 정해진 레시피가 아니라 **목적과 데이터를 보고 내리는 결정**입니다.
-- 남이 만든 규칙은 그대로 쓰기 전에 **내 데이터에서 무엇을 지우는지 재 봅니다**. 오늘 두 번 쟀습니다(종결부호 규칙 74%, 50단어 규칙 54%).
-- 코드는 Claude Code가 썼지만, **기준을 정하고 결과를 확인한 것은 여러분**입니다.
-
-오늘의 결과물 `part1/out/emails.jsonl`은 Part 2의 입력입니다. 같은 메일이 여러 폴더에 들어 있는 문제는 Part 2에서 다룹니다.
-
-## 더 해 보기 (선택)
-
-- **개인정보 가리기**: `patterns.py`에 `email`, `phone` 패턴을 넣어 테스트를 통과시키고, 본문의 이메일 주소와 전화번호를 `[EMAIL]`, `[PHONE]`으로 바꿔 보세요. 몇 건이 바뀌나요? 놓친 것은 무엇인가요?
-- **진단 Skill 만들기**: S0 진단을 직접 해 보고 `data-profiling` Skill로 저장해 보세요.
+**확인** 1통을 골라 직접 읽고, **내 점수를 먼저** 정한 뒤 Claude의 점수와 비교한다.
+**질문** 1,679통 전부, 아니 수십억 개의 웹 문서에 이걸 하려면 어떻게 해야 할까?
