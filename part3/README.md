@@ -106,7 +106,7 @@ claude
 part3/skills/mail-cleaning 폴더를 통째로 .claude/skills/ 안에 복사해줘. (.claude/skills 폴더가 없으면 만들어줘)
 ```
 - Skill은 `.claude/skills/` 폴더에 있어야 Claude Code가 찾는다. `part3/skills/`는 배포용 사본이다.
-- 복사가 끝나면 `/exit` → `claude`로 다시 실행한다. Skill은 Claude Code를 시작할 때 목록에 올라간다.
+- 복사가 끝나면 `/`를 입력해 본다. 목록에 `mail-cleaning`이 보이면 등록 성공이다. 안 보이면 `/reload-skills`를 입력한다.
 
 **B 창 만들기**
 - Orca: 이 저장소에서 새 worktree를 만들고 브랜치 이름을 `chatbot`으로 한다. 그 worktree에서 Claude Code를 연다.
@@ -121,23 +121,36 @@ part3/skills/mail-cleaning 폴더를 통째로 .claude/skills/ 안에 복사해�
 
 ---
 
-## 단계 ② A 창: 팀 메일함 정리 (5분 + 기다리는 동안 단계 ③)
+## 단계 ② A 창: 데이터 살펴보기 → Skill로 정리 (8분, 정리가 도는 동안 단계 ③ 시작)
 
-Skill 이름은 말하지 말고 이렇게만 시킨다.
+### ②-1 먼저 데이터를 본다 (아무것도 고치지 않는다)
+
 ```
-data/raw/west-desk.jsonl 은 Kim 이 일하던 West 가스 데스크 팀 9명의 메일함(14,592통)이야.
-챗봇이 검색할 수 있게 정리해서 part3/out 에 저장하고, 확인 결과를 표로 보고해줘.
+data/raw/west-desk.jsonl 을 아무것도 고치지 말고 살펴봐줘.
+메일이 모두 몇 통인지, mailbox 필드 기준으로 메일함이 몇 개이고 각각 몇 통인지 표로 보여줘.
+id 가 어떤 모양인지 예시 3개도 보여줘.
+```
+
+**확인** 메일함은 몇 개, 메일은 모두 몇 통인가? 가장 큰 메일함은 누구 것인가? id에 메일함 이름이 붙어 있나?
+
+### ②-2 Skill을 **직접 불러서** 정리한다
+
+메시지 맨 앞에 `/mail-cleaning`을 쓰면 그 Skill을 직접 실행한다. 뒤에 쓴 말은 Skill에 함께 전달된다.
+```
+/mail-cleaning data/raw/west-desk.jsonl 을 정리해서 part3/out 에 저장하고, 확인 결과를 표로 보고해줘.
 ```
 
 **확인 (정답 파일 없이)**
-- 화면에 `mail-cleaning` Skill을 불러왔다는 표시가 나왔나? 끝나고 `방금 어떤 Skill을 썼어?`라고 물어본다.
-- Claude의 보고에서 다음을 확인한다.
-  - 메일 수 약속: 원본 = s1 = s2 (메일이 사라지지 않았나)
-  - 남은 찌꺼기 위쪽 여섯 줄이 0에 가까운가
-  - 반복되는 줄 상위에 사람이 쓴 글이 아닌 것이 있나
-- (참고) 제공 Skill이면 14,592 → 거르기 후 11,952 → 중복 제거 후 6,423통이 나온다. 크게 다르면 환경 문제이니 손을 든다.
+- 메일 수 약속: 원본 = s1 = s2 인가 (메일이 사라지지 않았나)
+- 남은 찌꺼기: 위쪽 여섯 줄이 0에 가까운가
+- 반복되는 줄 상위 15: 사람이 쓴 글(인사말, 이름)이 아닌 것이 있나
+- (참고) 제공 Skill이면 거르기 후 11,952 → 중복 제거 후 6,423통이 나온다. 크게 다르면 환경 문제이니 손을 든다.
 
 **질문** `ward-k/inbox/340`(Sean의 메일)은 `copies`에 사본이 6개 적혀 있다. 왜 팀 메일함에서는 같은 메일이 이렇게 많을까? → `part3/out/dedup.jsonl 에서 id 가 ward-k/inbox/340 인 메일의 copies 를 보여줘`
+
+> **Skill을 부르는 두 가지 방법**
+> - **직접 부르기:** `/mail-cleaning ...` 처럼 이름을 맨 앞에 쓴다. 내가 정한다.
+> - **알아서 고르게 하기:** 이름을 말하지 않고 "메일함 정리해줘"라고 하면, Claude가 Skill의 description을 보고 맞는 것을 골라 쓴다. 단계 ⑥에서 `mail-qa`가 이렇게 쓰인다.
 
 ---
 
@@ -181,7 +194,8 @@ part3/skills/mail-qa/SKILL.md 를 만들어줘. 이 메일함에 대한 질문�
 
 **B 창에서 시험**
 - `part3/skills/mail-qa 폴더를 통째로 .claude/skills/ 안에 복사해줘. (.claude/skills 폴더가 없으면 만들어줘)`
-- `/exit` → `claude` 다시 실행 → `Citizens Utilities가 Griffith 발전소 가스 공급 문제로 뭐라고 했어?`
+- `/`를 입력해 `mail-qa`가 목록에 보이는지 확인 (안 보이면 `/reload-skills`)
+- 직접 불러서 시험: `/mail-qa Citizens Utilities가 Griffith 발전소 가스 공급 문제로 뭐라고 했어?`
 
 **확인** 답에 근거 id가 달렸나? 그 id에 `inbox/340`이 있나?
 
@@ -203,7 +217,7 @@ part3/skills/mail-qa/SKILL.md 를 만들어줘. 이 메일함에 대한 질문�
 ```
 part3/skills/mail-qa 폴더를 통째로 .claude/skills/ 안에 복사해줘.
 ```
-그다음 `/exit` → `claude` 다시 실행.
+그다음 `/exit` → `claude`로 **새 대화**를 연다. 단계 ⑥에서 Claude가 지금까지의 대화 없이 Skill만 보고 움직이는지 보기 위해서다.
 
 **확인** A 창에 `part3/search.py`와 `part3/skills/mail-qa/SKILL.md`가 생겼나? `part3/out/dedup.jsonl`은 팀 메일함(6,423통)인가?
 
@@ -211,7 +225,7 @@ part3/skills/mail-qa 폴더를 통째로 .claude/skills/ 안에 복사해줘.
 
 ## 단계 ⑥ 나만의 챗봇에게 묻기 (15분)
 
-A 창(새 대화)에서 질문한다. 이제 Kim 한 사람이 아니라 **팀 전체 메일**에서 찾는다.
+A 창(새 대화)에서 질문한다. 이번에는 `/mail-qa`를 쓰지 않고 **그냥 질문만** 한다. 이제 Kim 한 사람이 아니라 **팀 전체 메일**에서 찾는다.
 ```
 Citizens Utilities가 Griffith 발전소 가스 공급 문제로 뭐라고 했어?
 Griffith 건으로 PPL과 가격 협상은 어떻게 진행됐어?
@@ -223,6 +237,7 @@ Enron의 2003년 매출은 얼마야?
 ```
 
 **확인 (정답 없이 검증하기)**
+- 이름을 말하지 않았는데도 Claude가 `mail-qa` Skill을 불러왔나? (화면 표시 확인, 또는 `방금 어떤 Skill을 썼어?`)
 - 답에 달린 근거 id 2개를 골라 직접 열어 본다. → `part3/out/dedup.jsonl 에서 id 가 ___ 인 메일 본문만 보여줘`
 - 답의 문장이 그 메일에 정말 쓰여 있나? 메일에 없는 내용이 섞이지 않았나?
 - 없을 질문에 "찾지 못했다"고 답했나, 아니면 지어냈나?
