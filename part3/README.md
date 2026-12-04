@@ -19,6 +19,67 @@
                 └─ 지시서: mail-qa Skill ("이 순서로 찾고, 근거를 달고, 없으면 모른다고 해라")
 ```
 
+## 오늘의 데이터: West 가스 데스크 팀 메일함
+
+**파일** `data/raw/west-desk.jsonl` (14,592통, 42MB). 한 줄이 메일 한 통이다.
+
+Kim Ward가 일하던 Enron **West 가스 데스크** 팀원 9명의 메일함을 하나로 합쳤다.
+출처는 지난 두 번과 같은 CMU Enron Email Dataset이고, 메일 원문은 한 글자도 바꾸지 않았다.
+
+| 메일함 | 사람 | 원본 | 정리 후 |
+|---|---|---|---|
+| `ward-k` | Kim Ward (지난 2주의 주인공) | 2,611 | 1,679 |
+| `allen-p` | Phillip Allen | 3,034 | 1,063 |
+| `grigsby-m` | Mike Grigsby (Griffith 메일 참조자) | 2,237 | 805 |
+| `tholt-j` | Jane Tholt | 1,885 | 680 |
+| `gay-r` | Randall Gay | 1,415 | 411 |
+| `ermis-f` | Frank Ermis | 1,230 | 313 |
+| `tycholiz-b` | Barry Tycholiz (Griffith 메일 참조자, 12/2 Skill 시험) | 1,219 | 1,011 |
+| `reitmeyer-j` | Jay Reitmeyer | 498 | 251 |
+| `holst-k` | Keith Holst | 463 | 210 |
+| **합계** | | **14,592** | **6,423** |
+
+- **기간:** 대부분 2000~2001년이다. 특히 Enron이 무너지기 직전인 **2001년 10~11월**에 메일이 가장 많다.
+- **정리 후 숫자:** 제공 Skill로 거르기와 중복 제거를 한 뒤의 메일 수다. 중복은 맨 처음 나온 메일함 쪽에 남기 때문에, 먼저 합친 Kim 메일함에 많이 남는다.
+
+### 원본 한 줄 (`data/raw/west-desk.jsonl`)
+
+```
+{"id": "ward-k/inbox/340", "folder": "inbox", "mailbox": "ward-k",
+ "raw": "Message-ID: <26205361...>\r\nDate: Mon, 26 Nov 2001 15:46:26 -0800 (PST)\r\nFrom: sbreen@czn.com\r\n ... (메일 원문 전체)"}
+```
+
+| 필드 | 뜻 |
+|---|---|
+| `id` | **메일함/폴더/번호**. 9명 메일함마다 `inbox/340`이 따로 있어서, 앞에 메일함 이름을 붙여 겹치지 않게 했다. 챗봇이 근거로 다는 것이 이 id다 |
+| `folder` | 메일이 들어 있던 폴더 (`inbox`, `sent_items`, `all_documents` 등) |
+| `mailbox` | 누구의 메일함인가 |
+| `raw` | 머리말과 본문이 그대로 들어 있는 메일 원문 |
+
+### 정리 후 한 줄 (`part3/out/dedup.jsonl`, 챗봇이 검색하는 데이터)
+
+```
+{"id": "ward-k/inbox/340", "folder": "inbox", "date": "2001-11-26T15:46:26-08:00",
+ "from": "sbreen@czn.com", "to": "...", "subject": "RE: Griffith flows",
+ "body": "Kim,\nThank you for your attention to this matter. Citizens is encouraged to see ...",
+ "copies": ["tycholiz-b/inbox/587", "grigsby-m/inbox/108", "grigsby-m/deleted_items/443",
+            "tholt-j/inbox/156", "tholt-j/deleted_items/249", "gay-r/inbox/50"]}
+```
+
+| 필드 | 뜻 |
+|---|---|
+| `date` | 보낸 시각 (ISO 8601) |
+| `from`, `to`, `subject` | 머리말에서 꺼낸 보낸 사람, 받는 사람, 제목 |
+| `body` | 사람이 쓴 글만 남긴 본문 |
+| `copies` | 같은 본문이 들어 있던 **다른 메일함의 사본 id**. 위 메일은 팀원 4명의 메일함 6곳에도 있었다 |
+
+### 알아 둘 점
+
+- **실존 인물의 메일이다.** 수업 안에서만 쓰고 내용을 밖으로 옮기지 않는다.
+- **원본 자체에 깨진 주소가 있다.** 예: `houston <.ward@enron.com>`. Enron 데이터를 공개할 때 생긴 것이라 정리 과정에서 고치지 않는다.
+- **제공 Skill이 지우지 못하는 것:** 첨부 파일 표시, 다른 회사 법적 고지, 본문 속 Lotus 답장 머리말이 조금 남아 있다. 단계 ②의 확인 결과에 "(한계)"로 나온다.
+- **단계 ③에서 쓰는 작은 데이터:** 검색 도구를 빨리 시험하려고 Kim 메일함(`data/raw/ward-k.jsonl`, 2,611통 → 1,679통)만 쓴다. 이 파일의 id는 메일함 이름 없이 `inbox/340` 형식이다.
+
 ## 오늘의 작업 방식: 두 창에서 동시에
 
 | 창 | 브랜치 | 하는 일 | 손대는 폴더 |
